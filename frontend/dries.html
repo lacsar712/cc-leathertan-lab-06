@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>皮革鞣制台 · 干燥定型</title>
+  <link rel="stylesheet" href="/static/css/leathertan.css" />
+</head>
+<body>
+<aside class="side"><span class="brand">皮革鞣制台</span><a href="/hides.html">生皮点收</a><a href="/limes.html">浸灰脱毛</a><a href="/pickles.html">软化浸酸</a><a href="/drums.html">鞣制转鼓</a><a href="/neuts.html">中和复鞣</a><a href="/dyes.html">染色加脂</a><a href="/dries.html" class="active">干燥定型</a><a href="/certs.html">出厂鞣制签</a><button type="button" id="btn-logout">退出登录</button></aside>
+  <div class="page-main">
+
+    <header>
+      <h1>干燥定型</h1>
+      <p class="muted">生皮点收 → 浸灰脱毛 → 软化浸酸 → 鞣制转鼓 → 中和复鞣 → 染色加脂 → 干燥定型 → 出厂鞣制签</p>
+      <p id="session-banner" class="muted">加载会话…</p>
+    </header>
+    <div id="flash-bar" class="flash hidden"></div>
+    <section class="card">
+      <div class="card-head"><h2>在仓数据</h2><button type="button" id="btn-refresh">刷新</button></div>
+      <div id="data-table"></div>
+    </section>
+    <section class="card">
+      <h2>本工序写入</h2>
+      <form id="action-form" class="grid-form" data-write-only>
+        <label>dry_no<input name="dry_no" type="text" required /></label>
+        <label>drum_no<input name="drum_no" type="text" required /></label>
+        <label>moisture_pct<input name="moisture_pct" type="number" required /></label>
+        <label>status<input name="status" type="text" required /></label>
+        <label>note<input name="note" type="text" /></label>
+        <button type="submit" data-write-only>提交写入</button>
+      </form>
+    </section>
+    <section class="card">
+      <h2>工序汇总</h2>
+      <pre id="summary-box" class="mono"></pre>
+    </section>
+    <section class="card">
+      <h2>联读</h2>
+      <div class="row">
+        <label>引用键<input id="cross-ref" placeholder="批号/引用" /></label>
+        <button type="button" id="btn-cross">联读</button>
+      </div>
+      <pre id="cross-out" class="mono"></pre>
+      <div id="readiness-box" class="muted" style="margin-top:10px"></div>
+    </section>
+    <section class="card">
+      <h2>阻断队列（只读）</h2>
+      <div id="triage-hint" class="muted">加载中…</div>
+    </section>
+  </div>
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/pages/dries.js"></script>
+</body>
+</html>

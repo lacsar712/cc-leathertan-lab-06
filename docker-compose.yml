@@ -1,0 +1,22 @@
+name: cc-leathertan-lab-leathertan-06
+services:
+  leathertan:
+    build: ./backend
+    container_name: cc-leathertan-lab-leathertan-06
+    ports: ["14605:14600"]
+    volumes:
+      - leathertan_sqlite:/data
+      - ./frontend:/app/frontend:ro
+    environment:
+      LEATHERTAN_DATA: /data
+      LEATHERTAN_PORT: "14600"
+      PYTHONPATH: /app/backend
+      LAB_FRONTEND: /app/frontend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:14600/login', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
+volumes:
+  leathertan_sqlite:
