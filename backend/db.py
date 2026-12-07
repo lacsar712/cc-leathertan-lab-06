@@ -8,6 +8,15 @@ from pathlib import Path
 DATA = Path(os.environ.get("LEATHERTAN_DATA") or "/data")
 DB_PATH = DATA / "leathertan.sqlite3"
 
+
+def data_dir() -> Path:
+    """运行时读取数据目录：测试用 monkeypatch 切换 LEATHERTAN_DATA 后立即生效。"""
+    return Path(os.environ.get("LEATHERTAN_DATA") or "/data")
+
+
+def db_path() -> Path:
+    return data_dir() / "leathertan.sqlite3"
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS raw_hide(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -107,6 +116,55 @@ CREATE TABLE IF NOT EXISTS audit_log(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   table_name TEXT, row_id INTEGER, action TEXT, detail TEXT, actor TEXT, created_at TEXT
 );
+-- lt06 分区缺口台账：一个槽位（drum_no）一枚稳定缺口戳，缺口戳不洗（补齐只改状态、不删行）
+CREATE TABLE IF NOT EXISTS gap_zone(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slot_key TEXT UNIQUE NOT NULL,
+  stamp_token TEXT NOT NULL,
+  gap_code TEXT NOT NULL DEFAULT 'ZONE_INCOMPLETE',
+  reason TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'scan',
+  status TEXT NOT NULL DEFAULT '缺口',
+  last_actor TEXT,
+  first_seen_at TEXT,
+  updated_at TEXT,
+  cleared_at TEXT,
+  detail_json TEXT
+);
+-- lt06 形态乙旁路：缺口期配色心愿队列（主配色档 dye_fatliquor 零改）
+CREATE TABLE IF NOT EXISTS dye_wish(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  wish_no TEXT UNIQUE NOT NULL,
+  slot_key TEXT NOT NULL,
+  dye_no TEXT NOT NULL,
+  fat_pct REAL NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT '待物化',
+  payload_json TEXT,
+  actor TEXT,
+  session_id TEXT,
+  shadow_id INTEGER,
+  created_at TEXT,
+  updated_at TEXT,
+  archived_at TEXT
+);
+-- lt06 形态乙影子草稿色条：只读归档轨，永不混入配色正式读集合
+CREATE TABLE IF NOT EXISTS dye_shadow(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  strip_no TEXT UNIQUE NOT NULL,
+  slot_key TEXT NOT NULL,
+  dye_no TEXT NOT NULL,
+  fat_pct REAL NOT NULL DEFAULT 0,
+  reason TEXT,
+  gap_stamp TEXT,
+  track TEXT NOT NULL DEFAULT 'shadow_archive',
+  read_only INTEGER NOT NULL DEFAULT 1,
+  wish_id INTEGER,
+  actor TEXT,
+  created_at TEXT,
+  archived_at TEXT
+);
+-- lt06 争用门的库级兜底：同一槽位的正式色浆主行至多一笔（应用层另有按槽锁串行）
+CREATE UNIQUE INDEX IF NOT EXISTS ux_dye_slot_formal ON dye_fatliquor(drum_no);
 """
 
 
@@ -115,8 +173,9 @@ def now_iso() -> str:
 
 
 def connect() -> sqlite3.Connection:
-    DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    path = db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     return conn
 

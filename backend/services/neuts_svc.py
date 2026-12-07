@@ -71,7 +71,21 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     item = get_item(item_id)
     if not item:
         raise ValueError("记录不存在")
+    # 中和终态流转后立即跨表对账：齐套则缺口戳转“已补齐”（戳行保留不洗），
+    # 仍缺则补/续缺口戳并回写详情。
+    try:
+        from services import gapzone_svc
+        gapzone_svc.reconcile(actor=actor)
+    except Exception:
+        # 对账是旁路口径，不得回滚已提交的工序状态；缺口总册仍可实时计算
+        pass
     return item
+
+
+def zone_board() -> dict[str, Any]:
+    """中和分栏目录：槽位栏格状态 + 缺口戳/缘由（中和页面专用只读口径）。"""
+    from services import gapzone_svc
+    return gapzone_svc.neut_zone_board()
 
 
 def search_keyword(kw: str) -> list[dict[str, Any]]:

@@ -61,6 +61,19 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")
+    # lt06：签章不预绑缺口槽——缺口未齐的槽位不得签成已签发/已封
+    if status in ("已签发", "已封"):
+        from services import gapzone_svc
+        comp = gapzone_svc.slot_completeness(str(old.get("drum_no") or ""))
+        if not comp["complete"]:
+            gapzone_svc.record_gap(
+                str(old.get("drum_no") or ""), comp["reason"],
+                source="cert_sign", actor=actor,
+            )
+            raise ValueError(
+                f"签章不得预绑缺口槽位 {old.get('drum_no')}：{comp['reason']}；"
+                "待中和分区齐套后方可签发鞣制签。"
+            )
     with connect() as conn:
         conn.execute(
             "UPDATE tan_cert SET status=?, updated_at=? WHERE id=?",

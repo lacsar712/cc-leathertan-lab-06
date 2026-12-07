@@ -102,6 +102,92 @@ def page_bundle() -> dict[str, Any]:
     }
 
 
+# --------------------------------------------------------------------------- #
+# lt06 烘干候场卡 / 排杆灯：缺口口径排程
+# 只把“已齐中和集合 × 配色正式读集合(dye_fatliquor)”的槽位点亮为可排杆绿；
+# 缺口槽即便有基线遗留色浆主行，也亮红且不进 queue；影子色条在归档轨，不参与。
+# --------------------------------------------------------------------------- #
+LAMP_GREEN = "绿"
+LAMP_RED = "红"
+
+
+def waiting_board(ref: str = "") -> dict[str, Any]:
+    from services import gapzone_svc
+
+    with connect() as conn:
+        dyes = [dict(r) for r in conn.execute(
+            "SELECT * FROM dye_fatliquor ORDER BY id"
+        ).fetchall()]
+
+    cards: list[dict[str, Any]] = []
+    for d in dyes:
+        slot = str(d.get("drum_no") or "").strip()
+        comp = gapzone_svc.slot_completeness(slot)
+        gap = gapzone_svc.get_gap(slot)
+        green = bool(comp["complete"])
+        last_neut = comp["neuts"][-1] if comp["neuts"] else None
+        cards.append({
+            "slot": slot,
+            "drum_no": slot,
+            "ref": ref or "",
+            "dye_id": d.get("id"),
+            "dye_no": d.get("dye_no"),
+            "dye_status": d.get("status"),
+            "fat_pct": d.get("fat_pct"),
+            "note": d.get("note"),
+            # 排杆灯：绿=可上杆排程；红=缺口封排
+            "lamp": LAMP_GREEN if green else LAMP_RED,
+            "light": "green" if green else "red",
+            "green": green,
+            "ready": green,
+            "can_rack": green,
+            "complete": green,
+            "neut_no": (last_neut or {}).get("neut_no"),
+            "neut_status": (last_neut or {}).get("status"),
+            "neut_statuses": comp["neut_statuses"],
+            "gap_reason": "" if green else comp["reason"],
+            "gap_stamp": (gap or {}).get("stamp_token"),
+            "in_formal_read_set": green,
+            "track": "formal",
+        })
+
+    queue = [c for c in cards if c["green"]]
+    blocked = [c for c in cards if not c["green"]]
+    return {
+        "service": "dries_svc.py",
+        "title": "干燥候场卡",
+        "ref": ref or "",
+        "form": "排杆口径=已齐中和集合 × 配色正式读集合；缺口配色亮红、不进候场绿名单",
+        "counts": {
+            "cards": len(cards),
+            "green": len(queue),
+            "blocked": len(blocked),
+            "queue": len(queue),
+        },
+        "cards": cards,
+        "queue": queue,
+        "ready": queue,
+        "blocked": blocked,
+    }
+
+
+# 命名别名：供不同调用口径（hint/queue/dry_hint）与潜在联调使用
+def hint(ref: str = "") -> dict[str, Any]:
+    return waiting_board(ref)
+
+
+def dry_hint(ref: str = "") -> dict[str, Any]:
+    return waiting_board(ref)
+
+
+def waiting(ref: str = "") -> dict[str, Any]:
+    return waiting_board(ref)
+
+
+def queue_board(ref: str = "") -> dict[str, Any]:
+    return waiting_board(ref)
+
+
 def leathertan_check_01() -> str:
     """值班核对 1：干燥定型与邻工序对照，防止同皮填槽。"""
     s = summarize()

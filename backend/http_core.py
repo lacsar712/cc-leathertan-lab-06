@@ -129,6 +129,75 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
 
+    # ---- lt06 分区缺口：三处表面分服务暴露口径（路由只做适配，门闩在服务层） ----
+    if method == "GET" and path == "/api/neuts/zone-board":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        svc = import_module("services.neuts_svc")
+        return json_bytes(svc.zone_board()) + (None, None, None)
+
+    if method == "GET" and path in ("/api/dries/waiting", "/api/dries/hint", "/api/dries/queue"):
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        svc = import_module("services.dries_svc")
+        return json_bytes(svc.waiting_board(req.query.get("ref") or "")) + (None, None, None)
+
+    if method == "GET" and path == "/api/dyes/gap-board":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        svc = import_module("services.dyes_svc")
+        return json_bytes(svc.gap_board()) + (None, None, None)
+
+    if method == "GET" and path == "/api/dyes/shadow":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        svc = import_module("services.dyes_svc")
+        return json_bytes({"items": svc.list_shadows()}) + (None, None, None)
+
+    if method == "POST" and path == "/api/dyes/wish":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        svc = import_module("services.dyes_svc")
+        try:
+            out = svc.submit_wish(body or {}, u["username"])
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes(out) + (None, None, None)
+
+    if method == "GET" and path == "/api/gapzone/board":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        svc = import_module("services.gapzone_svc")
+        return json_bytes(svc.board()) + (None, None, None)
+
+    if method == "GET" and path == "/api/gapzone/reconcile":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        svc = import_module("services.gapzone_svc")
+        return json_bytes(svc.reconcile()) + (None, None, None)
+
+    if method == "POST" and path == "/api/gapzone/reconcile":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        svc = import_module("services.gapzone_svc")
+        return json_bytes(svc.reconcile(actor=u["username"])) + (None, None, None)
+
     from services import API_MAP
     for slug, modname in API_MAP.items():
         base = f"/api/{slug}"

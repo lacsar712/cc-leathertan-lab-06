@@ -7,18 +7,24 @@ CHAIN = '生皮点收 → 浸灰脱毛 → 软化浸酸 → 鞣制转鼓 → 中
 FORBID = '轧染色牢度/硫变仪/层压抽真空/奶酪盐渍/渥堆翻堆/宝石切向/钟表游丝'
 PRODUCT = 'cc-leathertan-lab'
 
+
+def _hint(title: str, status: str) -> str:
+    return f"{title}当前态={status}；主链={CHAIN}"
+
+
 def rule_hides_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
     """生皮点收入口规则：状态与邻工序对照。"""
     row = row or {}
     status = str(row.get("status") or '草稿')
+    title = '生皮点收'
     return {
         "step": 1,
         "slug": 'hides',
-        "title": '生皮点收',
+        "title": title,
         "table": 'raw_hide',
         "status": status,
         "default_status": '草稿',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": _hint(title, status),
     }
 
 def rule_hides_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -35,14 +41,15 @@ def rule_limes_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
     """浸灰脱毛入口规则：状态与邻工序对照。"""
     row = row or {}
     status = str(row.get("status") or '试灰')
+    title = '浸灰脱毛'
     return {
         "step": 2,
         "slug": 'limes',
-        "title": '浸灰脱毛',
+        "title": title,
         "table": 'lime_unhair',
         "status": status,
         "default_status": '试灰',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": _hint(title, status),
     }
 
 def rule_limes_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -59,14 +66,15 @@ def rule_pickles_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
     """软化浸酸入口规则：状态与邻工序对照。"""
     row = row or {}
     status = str(row.get("status") or '试酸')
+    title = '软化浸酸'
     return {
         "step": 3,
         "slug": 'pickles',
-        "title": '软化浸酸',
+        "title": title,
         "table": 'pickle_bath',
         "status": status,
         "default_status": '试酸',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": _hint(title, status),
     }
 
 def rule_pickles_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -83,14 +91,15 @@ def rule_drums_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
     """鞣制转鼓入口规则：状态与邻工序对照。"""
     row = row or {}
     status = str(row.get("status") or '待开')
+    title = '鞣制转鼓'
     return {
         "step": 4,
         "slug": 'drums',
-        "title": '鞣制转鼓',
+        "title": title,
         "table": 'tan_drum',
         "status": status,
         "default_status": '待开',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": _hint(title, status),
     }
 
 def rule_drums_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -107,14 +116,15 @@ def rule_neuts_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
     """中和复鞣入口规则：状态与邻工序对照。"""
     row = row or {}
     status = str(row.get("status") or '进行中')
+    title = '中和复鞣'
     return {
         "step": 5,
         "slug": 'neuts',
-        "title": '中和复鞣',
+        "title": title,
         "table": 'neutral_retan',
         "status": status,
         "default_status": '进行中',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": _hint(title, status),
     }
 
 def rule_neuts_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -131,14 +141,15 @@ def rule_dyes_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
     """染色加脂入口规则：状态与邻工序对照。"""
     row = row or {}
     status = str(row.get("status") or '待染')
+    title = '染色加脂'
     return {
         "step": 6,
         "slug": 'dyes',
-        "title": '染色加脂',
+        "title": title,
         "table": 'dye_fatliquor',
         "status": status,
         "default_status": '待染',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": _hint(title, status),
     }
 
 def rule_dyes_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -155,14 +166,15 @@ def rule_dries_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
     """干燥定型入口规则：状态与邻工序对照。"""
     row = row or {}
     status = str(row.get("status") or '未干')
+    title = '干燥定型'
     return {
         "step": 7,
         "slug": 'dries',
-        "title": '干燥定型',
+        "title": title,
         "table": 'dry_set',
         "status": status,
         "default_status": '未干',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": _hint(title, status),
     }
 
 def rule_dries_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -179,14 +191,15 @@ def rule_certs_entry(row: dict[str, Any] | None = None) -> dict[str, Any]:
     """出厂鞣制签入口规则：状态与邻工序对照。"""
     row = row or {}
     status = str(row.get("status") or '草稿')
+    title = '出厂鞣制签'
     return {
         "step": 8,
         "slug": 'certs',
-        "title": '出厂鞣制签',
+        "title": title,
         "table": 'tan_cert',
         "status": status,
         "default_status": '草稿',
-        "hint": f"{title}当前态={{status}}；主链={{CHAIN}}",
+        "hint": _hint(title, status),
     }
 
 def rule_certs_blockers(row: dict[str, Any] | None = None) -> list[str]:
@@ -218,4 +231,3 @@ def rules_bundle() -> dict[str, Any]:
         "forbid": FORBID,
         "entries": all_rule_entries(),
     }
-

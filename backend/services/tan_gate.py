@@ -26,13 +26,35 @@ def snapshot(ref: str = "") -> dict[str, Any]:
             "ok": ok,
             "detail": ("已有记录" if ok else "尚无记录") + (f" · 引用={ref}" if ref else ""),
         })
+    # lt06：总闸联读必须带分区缺口口径，不能只按“表中有行”给假绿
+    from services import gapzone_svc
+    gap_board = gapzone_svc.board()
+    for g in gap_board.get("open_gaps", []):
+        checks.append({
+            "title": f"分区缺口:{g.get('slot_key')}",
+            "ok": False,
+            "detail": f"{g.get('reason') or '中和分区未齐'} · 戳={g.get('stamp_token')}",
+        })
+    gap_counts = gap_board.get("counts", {})
+    summary_zh = (
+        "联读齐套概览：八册在档 "
+        + str(sum(1 for v in out.values() if v))
+        + "/8；槽位 "
+        + str(gap_counts.get("slots", 0))
+        + "，齐套 "
+        + str(gap_counts.get("complete", 0))
+        + "，开放缺口 "
+        + str(gap_counts.get("open_gap_slots", 0))
+        + "（缺口槽染色写口已封、烘干不排杆绿）"
+    )
     from services.rules import rules_bundle
     return {
         "ref": ref,
         "pages": out,
         "rules": rules_bundle(),
+        "gap": gap_board,
         "readiness": {
-            "summary_zh": "联读齐套概览（基线占位，功能题再钉门闩）",
+            "summary_zh": summary_zh,
             "checks": checks,
         },
     }
@@ -42,7 +64,10 @@ def triage() -> dict[str, Any]:
     items = []
     snap = snapshot()
     for c in snap["readiness"]["checks"]:
-        if not c["ok"]:
+        if not c["ok"] and str(c["title"]).startswith("分区缺口:"):
+            items.append({"kind": "分区缺口", "ref": c["title"].split(":", 1)[1], "text": c["detail"]})
+    for c in snap["readiness"]["checks"]:
+        if not c["ok"] and not str(c["title"]).startswith("分区缺口:"):
             items.append({"kind": "缺册", "ref": c["title"], "text": c["detail"]})
     from services.rules import all_rule_entries
     for e in all_rule_entries():
